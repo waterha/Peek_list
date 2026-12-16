@@ -13,3 +13,6 @@ tasks.json
 .idea/
 .DS_Store
 Thumbs.db
+
+# 本地构建产物（仓库只保留源码；需要用 cargo build --release 自行生成）
+/peek-list.exe
