@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; style-src 'self'; script-src 'self'; img-src 'self' data:; connect-src ipc: http://ipc.localhost"
+    />
+    <title>Peek list</title>
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <!-- data-tauri-drag-region="deep"：整个卡片任意位置都能拖动窗口。
+         注意不能只写 bare 属性 —— Tauri 2 的 bare 值只对元素自身的直接点击生效，
+         子元素上的点击不会触发拖动。按钮/输入框已标记 false 以恢复原生交互。 -->
+    <div class="card" id="card" data-tauri-drag-region="deep">
+      <header class="head">
+        <span class="brand" data-tauri-drag-region>Peek list</span>
+        <div class="head-actions">
+          <button
+            class="icon-btn"
+            id="theme-toggle"
+            type="button"
+            title="切换深/浅色"
+            aria-label="切换深/浅色"
+            data-tauri-drag-region="false"
+          >
+            <span id="theme-icon">☾</span>
+          </button>
+          <button
+            class="icon-btn close"
+            id="close-btn"
+            type="button"
+            title="退出"
+            aria-label="退出 Peek list"
+            data-tauri-drag-region="false"
+          >
+            ✕
+          </button>
+        </div>
+      </header>
+
+      <div class="composer">
+        <input
+          id="task-input"
+          class="task-input"
+          type="text"
+          placeholder="添加一个任务…"
+          autocomplete="off"
+          spellcheck="false"
+          maxlength="500"
+          data-tauri-drag-region="false"
+        />
+      </div>
+
+      <main class="list-wrap">
+        <ul id="task-list" class="task-list" aria-live="polite"></ul>
+        <p id="empty-state" class="empty" hidden>还没有任务</p>
+      </main>
+
+      <footer class="foot">
+        <span id="remain-count">剩余 0 项</span>
+        <span class="foot-hint" id="save-hint"></span>
+      </footer>
+    </div>
+
+    <script src="main.js" type="module"></script>
+  </body>
+</html>

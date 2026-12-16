@@ -1,0 +1,421 @@
+/* ============================================================
+   Peek list — 极简悬浮清单
+   设计约束：低对比度、小字号、半透明卡片、圆角细边
+   透明度通过 --card-alpha 统一控制（设置面板 / 命令均可改）
+   ============================================================ */
+
+:root {
+  /* 卡片透明度 60%–80%：默认 80%。
+     实测：0.72 时背后的网页内容会明显透出来干扰阅读，0.80 在「看得出是浮层」
+     和「文字看得清」之间更平衡。想更透就往下调。 */
+  --card-alpha: 0.8;
+  --radius: 14px;
+  --font-size: 13px;
+  --line: 1.55;
+  --dur: 140ms;
+
+  /* 深色（默认） */
+  --bg: 22 24 28;
+  --fg: 226 230 238;
+  --muted: 140 148 162;
+  --accent: 122 162 247;
+  --danger: 238 128 128;
+}
+
+/* 浅色主题：只换颜色，结构不变 */
+:root[data-theme='light'] {
+  --bg: 250 250 252;
+  --fg: 38 40 46;
+  --muted: 130 136 148;
+  --accent: 56 104 214;
+  --danger: 205 76 76;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  /* 透明窗口的关键：两层都必须透明，否则会露出白底 */
+  background: transparent;
+}
+
+body {
+  font-family: system-ui, -apple-system, 'Segoe UI', 'PingFang SC',
+    'Microsoft YaHei', sans-serif;
+  font-size: var(--font-size);
+  line-height: var(--line);
+  color: rgb(var(--fg));
+  /* 低对比度：整体略降不透明度，长时间看眼睛不累 */
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  cursor: default;
+}
+
+/* ---------------- 卡片 ---------------- */
+
+.card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius);
+  /* 半透明背景。下面再叠一层极淡的实色渐变，压住背后高对比度内容，
+     同时保留「能看见背后」的浮层感。 */
+  background: rgb(var(--bg) / var(--card-alpha));
+  border: 1px solid rgb(var(--fg) / 0.09);
+  /* 透明窗口下外阴影会被合成器裁掉一部分，这里主要保留内高光描边 */
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.06);
+  /* 注意：Windows 的 WebView2 在「透明窗口 + backdrop-filter」组合下只会把模糊区域
+     渲染到内容高度，剩余部分变成完全透明（背后桌面的内容会漏出来）。这里改用纯
+     alpha 背景，跨平台表现一致；想要毛玻璃请在 macOS 上用 window-vibrancy。 */
+  overflow: hidden;
+  transition: background var(--dur) ease, border-color var(--dur) ease;
+}
+
+/* 可读性垫层：比卡片再暗一档的实色，透明度随 --card-alpha 联动但更实。
+   这一层让文字在任何桌面背景上都读得清，同时不破坏整体半透明观感。 */
+.card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: rgb(var(--bg) / 0.14);
+  z-index: 0;
+}
+
+/* 内容层必须盖在垫层之上 */
+.card > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* 圆角外缘：透明窗口下需要自己裁切，避免直角露底 */
+.card::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  border: 1px solid rgb(var(--fg) / 0.06);
+  z-index: 2;
+}
+
+/* ---------------- 头部 ---------------- */
+
+.head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 9px 10px 5px 13px;
+  flex: 0 0 auto;
+}
+
+.brand {
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgb(var(--muted));
+  transition: color var(--dur) ease;
+}
+
+.head-actions {
+  display: flex;
+  gap: 2px;
+  align-items: center;
+}
+
+.icon-btn {
+  width: 20px;
+  height: 20px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  line-height: 1;
+  color: rgb(var(--muted));
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+  opacity: 0.55;
+  transition: opacity var(--dur) ease, background var(--dur) ease,
+    color var(--dur) ease;
+}
+
+.icon-btn:hover {
+  opacity: 1;
+  background: rgb(var(--fg) / 0.08);
+}
+
+.icon-btn.close:hover {
+  color: rgb(var(--danger));
+  background: rgb(var(--danger) / 0.14);
+}
+
+/* ---------------- 输入区 ---------------- */
+
+.composer {
+  padding: 2px 10px 8px;
+  flex: 0 0 auto;
+}
+
+.task-input {
+  width: 100%;
+  padding: 6px 9px;
+  font: inherit;
+  font-size: 12.5px;
+  color: rgb(var(--fg));
+  background: rgb(var(--fg) / 0.05);
+  border: 1px solid rgb(var(--fg) / 0.08);
+  border-radius: 8px;
+  outline: none;
+  user-select: text;
+  transition: background var(--dur) ease, border-color var(--dur) ease;
+}
+
+.task-input::placeholder {
+  color: rgb(var(--muted) / 0.75);
+}
+
+.task-input:focus {
+  background: rgb(var(--fg) / 0.08);
+  border-color: rgb(var(--accent) / 0.5);
+}
+
+/* ---------------- 任务列表 ---------------- */
+
+.list-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding: 0 6px 4px;
+  scrollbar-width: thin;
+  scrollbar-color: rgb(var(--fg) / 0.16) transparent;
+}
+
+.list-wrap::-webkit-scrollbar {
+  width: 8px;
+}
+
+.list-wrap::-webkit-scrollbar-thumb {
+  background: rgb(var(--fg) / 0.14);
+  border-radius: 8px;
+  border: 2px solid transparent;
+  background-clip: content-box;
+}
+
+.list-wrap::-webkit-scrollbar-thumb:hover {
+  background: rgb(var(--fg) / 0.24);
+  background-clip: content-box;
+}
+
+.task-list {
+  list-style: none;
+}
+
+.task {
+  position: relative; /* 拖拽指示线以它为定位基准 */
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 5px 6px;
+  border-radius: 8px;
+  transition: background var(--dur) ease, opacity var(--dur) ease;
+  touch-action: none; /* 触摸拖动时不要被滚动抢走 */
+}
+
+/* 可拖拽提示：悬停时露出手柄光标 */
+.task:hover {
+  cursor: grab;
+}
+
+.task.dragging {
+  cursor: grabbing;
+  opacity: 0.45;
+  background: rgb(var(--accent) / 0.10) !important;
+}
+
+/* 拖拽落点指示线：用伪元素画在行的上/下边缘，不占布局 */
+.task.drop-above::before,
+.task.drop-below::after {
+  content: '';
+  position: absolute;
+  left: 6px;
+  right: 6px;
+  height: 2px;
+  border-radius: 2px;
+  background: rgb(var(--accent) / 0.9);
+  pointer-events: none;
+}
+
+.task.drop-above::before {
+  top: -1px;
+}
+
+.task.drop-below::after {
+  bottom: -1px;
+}
+
+.task:hover {
+  background: rgb(var(--fg) / 0.045);
+}
+
+/* 复选框：用原生 input 保无障碍，外观自绘 */
+.task-check {
+  appearance: none;
+  -webkit-appearance: none;
+  flex: 0 0 auto;
+  width: 14px;
+  height: 14px;
+  margin-top: 2px;
+  border: 1.4px solid rgb(var(--muted) / 0.7);
+  border-radius: 4px;
+  cursor: pointer;
+  position: relative;
+  transition: background var(--dur) ease, border-color var(--dur) ease;
+}
+
+.task-check:hover {
+  border-color: rgb(var(--accent) / 0.9);
+}
+
+.task-check:checked {
+  background: rgb(var(--accent) / 0.85);
+  border-color: rgb(var(--accent) / 0.85);
+}
+
+.task-check:checked::after {
+  content: '';
+  position: absolute;
+  left: 3.5px;
+  top: 0.5px;
+  width: 4px;
+  height: 8px;
+  border: solid rgb(var(--bg));
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(42deg);
+}
+
+.task-title {
+  flex: 1 1 auto;
+  font-size: 12.5px;
+  color: rgb(var(--fg) / 0.92);
+  word-break: break-word;
+  user-select: text;
+  transition: color var(--dur) ease, opacity var(--dur) ease;
+}
+
+.task.done .task-title {
+  color: rgb(var(--muted));
+  text-decoration: line-through;
+  text-decoration-color: rgb(var(--muted) / 0.6);
+  opacity: 0.75;
+}
+
+/* 删除按钮：默认隐藏，悬停该行才出现 */
+.task-del {
+  flex: 0 0 auto;
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  font-size: 11px;
+  line-height: 1;
+  color: rgb(var(--muted));
+  background: transparent;
+  border: none;
+  border-radius: 5px;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur) ease, color var(--dur) ease,
+    background var(--dur) ease;
+}
+
+.task:hover .task-del,
+.task:focus-within .task-del {
+  opacity: 0.7;
+  pointer-events: auto;
+}
+
+.task-del:hover {
+  opacity: 1;
+  color: rgb(var(--danger));
+  background: rgb(var(--danger) / 0.14);
+}
+
+/* 空状态 */
+.empty {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  font-size: 12px;
+  color: rgb(var(--muted) / 0.7);
+  pointer-events: none;
+}
+
+/* 坑：显式声明 display 会盖掉浏览器对 [hidden] 的 display:none，
+   导致有任务时空状态仍然显示。必须显式补一条。 */
+.empty[hidden] {
+  display: none;
+}
+
+/* ---------------- 底部 ---------------- */
+
+.foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 12px 9px;
+  font-size: 11px;
+  color: rgb(var(--muted) / 0.9);
+  flex: 0 0 auto;
+  border-top: 1px solid rgb(var(--fg) / 0.06);
+}
+
+.foot-hint {
+  opacity: 0;
+  transition: opacity 220ms ease;
+}
+
+.foot-hint.show {
+  opacity: 0.7;
+}
+
+/* 新加入的任务淡入 */
+.task.enter {
+  animation: task-in 180ms ease both;
+}
+
+@keyframes task-in {
+  from {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* 尊重系统「减少动态效果」偏好 */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  .task.enter {
+    animation: none !important;
+    transition: none !important;
+  }
+}

@@ -1,0 +1,15 @@
+# Rust
+/src-tauri/target/
+/src-tauri/gen/schemas/
+
+# Node（本项目没有前端依赖，但可能有人会 npm install）
+node_modules/
+
+# 本地任务数据（不会出现在仓库里，正常存于系统 AppData）
+tasks.json
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

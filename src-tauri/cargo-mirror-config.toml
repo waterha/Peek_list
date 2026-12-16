@@ -1,0 +1,19 @@
+# 可选：国内镜像配置。
+#
+# 直连 crates.io 在部分网络下会被限速到 0.04 MB/s 左右，而 Tauri 的全部依赖
+# 约 300–400 MB，首次编译会卡很久甚至看似假死。用镜像可到 0.4 MB/s 以上。
+#
+# 用法（不改你的全局 cargo 配置）：
+#   cargo build --manifest-path src-tauri/Cargo.toml --config src-tauri/cargo-mirror-config.toml
+#   cargo build --release --manifest-path src-tauri/Cargo.toml --config src-tauri/cargo-mirror-config.toml
+#
+# 依赖下载完之后就可以不带这个参数了（Cargo.lock 已固定版本）。
+
+[source.crates-io]
+replace-with = "rsproxy-sparse"
+
+[source.rsproxy-sparse]
+registry = "sparse+https://rsproxy.cn/index/"
+
+[net]
+git-fetch-with-cli = true

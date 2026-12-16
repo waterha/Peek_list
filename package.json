@@ -1,0 +1,11 @@
+{
+  "name": "peek-list",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Peek list — minimal always-on-top floating to-do list built with Tauri 2",
+  "scripts": {
+    "dev": "cargo tauri dev",
+    "build": "cargo tauri build",
+    "tauri": "cargo tauri"
+  }
+}
